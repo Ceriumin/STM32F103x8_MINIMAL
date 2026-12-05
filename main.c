@@ -1,10 +1,26 @@
-__attribute__((naked, noreturn)) void _reset(void){
-    for(;;)(void) 0;
+#define REG(addr) (*(volatile unsigned int *)(addr))
+#define RCC_APB2ENR REG(0x40021018)
+
+#define GPIOC_CRH   REG(0x40011004)
+#define GPIOC_ODR   REG(0x4001100C)
+
+void delay(volatile unsigned int count){
+    while(count--){
+        __asm volatile ("nop");
+    }
 }
 
-extern void _estack(void);
+int main(void){
+    RCC_APB2ENR |= (1 << 4);
 
-__attribute__((section(".vectors"))) void  (*const tab[16 + 43])(void) = {
+    GPIOC_CRH &= ~(0XF << 20);
+    GPIOC_CRH |= (0X2 << 20);
 
-    _estack, _reset
-};
+    while(1){
+        GPIOC_ODR &= ~(1 << 13);
+        delay(500000);
+        GPIOC_ODR |= (1 << 13);
+        delay(500000);
+    }
+}
+
